@@ -1,0 +1,926 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#262823">
+<title>Сектор Орехов</title>
+<style>
+:root{color-scheme:dark;--cream:#ece8dc;--muted:#c0beb1;--lime:#d8e6a3;--orange:#f0bb83;--bg:#181b17;--panel:#232721;--line:#52584b}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{overflow:hidden;background:#5d645e;color:var(--cream);font:15px system-ui,sans-serif}
+canvas{display:block;width:100%;height:100%;touch-action:none}button,select,input{font:inherit;color:inherit}button,select,input{border-radius:4px;border:1px solid var(--line);background:#292e26;padding:.62rem .8rem}button{cursor:pointer;touch-action:manipulation}button:active{background:#404738}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}button:disabled{opacity:.55;cursor:default}
+.primary{background:var(--lime);color:#1b2114;border-color:var(--lime);font-weight:750}.primary:active{background:#b4c37f}
+h1,h2,p{margin:0}.mono,small,.station-tag{font-family:ui-monospace,monospace}.eyebrow{font:700 .69rem ui-monospace,monospace;color:var(--lime);letter-spacing:.13em;text-transform:uppercase}.muted{color:var(--muted)}
+#viewport{height:100%;height:100dvh;position:relative;overflow:hidden;background:radial-gradient(ellipse at 68% 33%,#bdc1ac72,transparent 52%),radial-gradient(ellipse at 18% 9%,#646b6d88,transparent 59%),linear-gradient(#747e7d,#aeb2a2 60%,#aeb2a2)}#viewport::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 58px #11180f55}
+.hud{position:absolute;z-index:2;pointer-events:none}.hud button{pointer-events:auto}.top{top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;align-items:flex-start;justify-content:space-between;gap:8px}.plate,.prompt,.toast{border:1px solid #777e6b;background:#20251feb;border-radius:5px;padding:8px 11px}.top .plate{max-width:440px}.top h1{font-size:clamp(16px,2.4vw,25px);letter-spacing:-.03em}.top p{font-size:.79rem;margin-top:3px}.hud-actions{display:flex;gap:5px}.hud-actions button{background:#22271feb}
+.bottom{left:max(12px,env(safe-area-inset-left));bottom:max(15px,env(safe-area-inset-bottom));display:grid;gap:5px;font-size:.81rem}.aim{left:50%;top:50%;transform:translate(-50%,-50%);width:7px;height:7px;border:1px solid #e8efcd;border-radius:50%;box-shadow:0 0 3px #1a1b15}
+.prompt{position:absolute;z-index:3;top:calc(50% + 24px);left:50%;transform:translateX(-50%);white-space:nowrap;max-width:94%;font-weight:650;font-size:.85rem}
+.toast{top:96px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(90%,560px);text-align:center;font-size:.84rem}
+.station-tag{position:absolute;z-index:1;pointer-events:none;white-space:nowrap;transform:translate(-50%,-50%);color:#dbe4c4;padding:3px 6px;background:#282c22dc;border:1px solid #7e896d;border-radius:3px;font-size:.67rem}
+.station-tag.active{color:#151c10;background:var(--lime)}
+.touch{display:flex;position:absolute;z-index:3;left:max(19px,env(safe-area-inset-left));bottom:max(21px,env(safe-area-inset-bottom));width:112px;height:112px;border-radius:50%;border:1px solid #b0b4a082;background:#20251f9c;touch-action:none;user-select:none;align-items:center;justify-content:center}.touch span{width:47px;height:47px;border-radius:50%;border:1px solid #d5dac3;background:#515b48e0;pointer-events:none}
+.observing .touch,.observing .aim{display:none}
+.feed{position:absolute;z-index:1;pointer-events:none;inset:0;border:clamp(6px,1.3vw,16px) solid #d6dfd067;background:repeating-linear-gradient(0deg,#17211b12 0 1px,transparent 1px 5px)}
+.feed-info{position:absolute;top:24%;left:18px;padding:5px 8px;background:#1a2221cf;font:700 .75rem ui-monospace,monospace}.feed-info b{color:#f49078}
+.feed::after{content:"";position:absolute;top:50%;left:50%;width:36px;height:36px;transform:translate(-50%,-50%);border:1px dashed #edf1dc88;border-radius:50%}
+.follow{position:absolute;z-index:3;top:72px;right:max(12px,env(safe-area-inset-right));display:flex;gap:6px}.follow button{background:#242b24ee}.follow #drone{color:var(--lime)}
+
+dialog{max-width:min(530px,calc(100vw - 20px));max-height:calc(100dvh - 24px);width:100%;overflow:auto;background:var(--panel);color:var(--cream);border:1px solid #747c65;border-radius:8px;padding:clamp(16px,4vw,26px);box-shadow:0 15px 70px #0008}
+dialog::backdrop{background:#11161099;backdrop-filter:blur(3px)}dialog h2{margin:4px 0 11px;font-size:clamp(24px,6vw,41px);letter-spacing:-.05em;line-height:1.04}dialog p{margin:0 0 10px;line-height:1.42}.dialog-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}.card{background:#171d16;border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin:9px 0}.card p:last-child{margin-bottom:0}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 8px}.fields label{display:grid;gap:4px;font-size:.8rem;color:var(--muted)}.fields :is(input,select){width:100%;min-width:0}.message{font-size:.83rem;color:var(--orange);min-height:1.2em;margin-top:7px}.tag{color:var(--lime)}.field-note{font-size:.81rem}.visual-note{font-size:.82rem}
+[hidden]{display:none!important}
+@media(any-pointer:coarse){.touch{display:flex}.bottom{left:auto;right:max(10px,env(safe-area-inset-right));text-align:right}.desktop-tip{display:none}}
+@media(max-width:500px){.top{top:8px;left:8px;right:8px}.top .plate{padding:7px 8px}.hud-actions button{padding:.49rem}.top p{font-size:.73rem}.toast{top:89px}.bottom .plate{padding:6px 7px;font-size:.72rem}}
+@media(max-height:460px){dialog{padding:13px 15px}dialog h2{font-size:25px}dialog p{margin-bottom:6px}.dialog-actions{margin-top:8px}.card{margin:6px 0}}
+</style>
+</head>
+<body>
+<main id="viewport" aria-label="Трёхмерная позиция на окраине">
+<canvas id="city" aria-label="Вид от первого лица"></canvas>
+<div class="hud top"><div class="plate"><div class="eyebrow">Сектор Орехов</div><h1 id="mission">Ночной пост</h1><p id="objective"></p></div><div class="hud-actions"><button id="notes">Журнал</button><button id="pause" aria-label="Пауза">Ⅱ</button></div></div>
+<div class="hud bottom"><div id="state" class="plate mono"></div><div id="hint" class="plate desktop-tip"></div></div>
+<div class="hud aim" aria-hidden="true"></div>
+<div id="toast" class="hud toast" role="status" hidden></div>
+<button id="use" class="prompt" hidden></button>
+<div id="joystick" class="touch" aria-label="Джойстик ходьбы"><span id="thumb"></span></div>
+<div id="feed" class="feed" hidden><div class="feed-info"><b id="feedMode">● ЭФИР</b> <span id="feedClock">00:00</span></div></div>
+<div class="follow"><button id="drone" hidden>Дрон</button><button id="replay" hidden>Повтор</button><button id="next" hidden>Далее</button></div>
+</main>
+<dialog id="modal" aria-labelledby="heading"><div id="subtitle" class="eyebrow"></div><h2 id="heading"></h2><div id="body"></div><div id="actions" class="dialog-actions"></div></dialog>
+<script>
+'use strict';
+const ui=Object.fromEntries([...document.querySelectorAll('[id]')].map(e=>[e.id,e]));
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+const touch=matchMedia('(any-pointer:coarse)').matches;
+const stations=[
+  {id:'weather',name:'Метеопост',x:-5.5,z:1.4,height:2.22,reach:2.3},
+  {id:'terminal',name:'Полевой стол',x:-2.7,z:-3,height:1.6,reach:2.25},
+  {id:'rack',name:'Ящики со снарядами',x:5,z:1.25,height:1.6,reach:2.3},
+  {id:'emitter',name:'Гаубица',x:2.6,z:-5.1,height:2.55,reach:3.1}
+];
+const missions=[
+  {name:'Глинистый карьер',wind:'северо-западный',speed:4,point:[26,-43],fog:[.68,.69,.62]},
+  {name:'Дальняя просека',wind:'западный',speed:7,point:[-28,-71],fog:[.58,.63,.61]},
+  {name:'Нижний откос',wind:'северный',speed:5,point:[42,-76],fog:[.52,.56,.58]}
+];
+const player={x:0,z:4.7,yaw:0,pitch:-.025,sway:0,stride:0};
+const held=new Set();
+const joystick={id:null,x:0,y:0};
+let index=0,mode='menu',stationInReach=null,toastUntil=0,run,activeDrag=null,sound;
+let droneView=false,replay=null,lastHud='';
+const impactAt=7.1,shotLength=12.4;
+
+function newRun(){
+  run={report:false,order:false,carrying:false,loaded:false,loading:0,shot:null};
+  droneView=false;replay=null;
+}
+function current(){return missions[index];}
+function releaseJoystick(){
+  joystick.id=null;joystick.x=0;joystick.y=0;
+  ui.thumb.style.transform='translate(0px,0px)';
+}
+function panel(kind,subtitle,heading,content,actions){
+  mode=kind;
+  held.clear();releaseJoystick();activeDrag=null;
+  if(document.pointerLockElement===ui.city)document.exitPointerLock();
+  ui.subtitle.textContent=subtitle;
+  ui.heading.textContent=heading;
+  ui.body.innerHTML=content;
+  ui.actions.replaceChildren(...actions.map(([label,action],i)=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.className=i===0?'primary':'';
+    button.textContent=label;
+    button.addEventListener('click',action);
+    return button;
+  }));
+  if(!ui.modal.open)ui.modal.showModal();
+  ui.actions.firstElementChild?.focus();
+}
+function play(){
+  mode='play';ui.modal.close();ui.city.focus();updateHud();
+}
+function setMessage(text){
+  ui.toast.textContent=text;ui.toast.hidden=false;toastUntil=performance.now()+3600;
+}
+function start(){
+  index=0;newRun();
+  Object.assign(player,{x:0,z:4.7,yaw:0,pitch:-.025,sway:0,stride:0});
+  play();
+}
+function menu(){
+  panel('menu','Три эпизода','Сектор Орехов',
+    '<p>Заступи на смену в расчёте полевой гаубицы. Пройди три эпизода на вымышленном полигоне среди садов и окраинной застройки.</p>'+
+    '<p>Подойди к метеопосту и полевому столу, возьми снаряд, дождись окончания заряжания и выполни выстрел. После выстрела откроется канал дрона.</p>'+
+    '<p class="muted visual-note">ПК · WASD, мышь или стрелки, E — действие, V — камера дрона. Телефон · джойстик для ходьбы, свайп для обзора.</p>',
+    [['На позицию',start]]);
+}
+function nextObjective(){
+  if(run.shot)return run.shot.time<impactAt?'Камера дрона доступна':run.shot.time<shotLength?'Дрон наблюдает за площадкой':'Эпизод завершён';
+  if(run.loading>0)return 'Заряжание';
+  if(!run.report)return 'Сними показания на метеопосту';
+  if(!run.order)return 'Подтверди эпизод у полевого стола';
+  if(!run.carrying&&!run.loaded)return 'Возьми снаряд из ящика';
+  if(!run.loaded)return 'Вернись к гаубице';
+  return 'Гаубица готова к выстрелу';
+}
+function updateHud(){
+  const data=[index,nextObjective(),run.carrying,run.loaded,droneView,replay!==null,!!run.shot,run.shot?.time>=shotLength];
+  const fingerprint=data.join('/');
+  if(fingerprint===lastHud)return;
+  lastHud=fingerprint;
+  ui.mission.textContent=(index+1)+' / '+missions.length+' · '+current().name;
+  ui.objective.textContent=data[1];
+  ui.state.textContent=droneView?'КАНАЛ ДРОНА':run.loaded?'СНАРЯД ЗАРЯЖЕН':run.carrying?'СНАРЯД В РУКАХ':'РАСЧЁТ · ПОЗЫВНОЙ «СЕВЕР»';
+  ui.hint.textContent='WASD · ОБЗОР МЫШЬЮ / ↑↓←→ · E · V';
+  ui.drone.hidden=!run.shot;
+  ui.drone.textContent=droneView?'На позицию':'Дрон';
+  ui.replay.hidden=!droneView||!(run.shot?.time>=shotLength)||replay!==null;
+  ui.next.hidden=!(run.shot?.time>=shotLength)||replay!==null;
+  ui.next.textContent=index===missions.length-1?'Итоги':'Далее';
+  ui.feed.hidden=!droneView;
+  ui.viewport.classList.toggle('observing',droneView);
+}
+function reportCard(){
+  const m=current();
+  return '<div class="card"><p class="eyebrow">Метеосводка</p><p>Ветер '+m.wind+', <strong>'+m.speed+' м/с</strong>.</p></div>';
+}
+function journal(){
+  if(mode!=='play')return;
+  panel('journal','Планшет расчёта','Журнал',
+    '<p>Текущий эпизод · '+current().name+'.</p>'+(run.report?reportCard():'<p>Показания метеопоста ещё не сняты.</p>')+
+    '<p class="muted">Камера дрона показывает полигон после выстрела. На позиции можно вернуться в любой момент.</p>',
+    [['Закрыть',play]]);
+}
+function readWeather(){
+  run.report=true;updateHud();
+  panel('weather','Пост 01','Метеопост',reportCard(),[['Записать в журнал',play]]);
+}
+function terminal(){
+  if(!run.report){setMessage('Сначала сними показания на метеопосту.');return;}
+  panel('terminal','Пост 02','Карточка эпизода',
+    '<p>Площадка · «'+current().name+'».</p>'+reportCard()+'<p>Камера наблюдения включится после выстрела.</p>',
+    [[run.order?'Закрыть':'Подтвердить эпизод',()=>{run.order=true;play();}]]);
+}
+function rack(){
+  if(!run.order){setMessage('Подтверди эпизод у полевого стола.');return;}
+  if(run.carrying){setMessage('Снаряд уже в руках.');return;}
+  if(run.loaded||run.loading||run.shot){setMessage('Снаряд на этот эпизод уже выдан.');return;}
+  run.carrying=true;updateHud();setMessage('Снаряд взят. Вернись к гаубице.');
+}
+function emitter(){
+  if(run.shot){setDrone(true);return;}
+  if(run.loading)return;
+  if(run.loaded){
+    panel('emitter','Пост 04','Гаубица готова','<p>После выстрела нажми «Дрон» или V, чтобы увидеть прилёт.</p>',
+      [['Выстрелить',launch],['Отойти',play]]);
+    return;
+  }
+  if(!run.carrying){setMessage('Сначала возьми снаряд из ящика.');return;}
+  panel('emitter','Пост 04','Гаубица','<p>Заряжание показано в короткой анимации.</p>',
+    [['Зарядить',()=>{run.loading=1.6;play();}],['Отойти',play]]);
+}
+function audioEffect(type){
+  try {
+    const Audio=window.AudioContext||window.webkitAudioContext;
+    sound ||= new Audio();
+    if(sound.state==='suspended')sound.resume().catch(()=>{});
+    const duration=type==='blast'?.82:.25;
+    const rate=sound.sampleRate,buffer=sound.createBuffer(1,Math.floor(rate*duration),rate);
+    const waveform=buffer.getChannelData(0);
+    let sample=0;
+    for(let i=0;i<waveform.length;i++){
+      const t=i/rate;
+      sample=.94*sample+.06*(Math.random()*2-1);
+      waveform[i]=(sample*.75+Math.sin(2*Math.PI*(type==='blast'?41:110)*t)*.18)*Math.exp(-t*(type==='blast'?6:23));
+    }
+    const source=sound.createBufferSource(),gain=sound.createGain();
+    source.buffer=buffer;gain.gain.value=type==='blast'?.55:.24;
+    source.connect(gain);gain.connect(sound.destination);source.start();
+  } catch {}
+}
+function launch(){
+  if(!run.loaded||run.shot)return;
+  run.loaded=false;run.shot={time:0};
+  audioEffect('blast');play();
+  setMessage('Канал дрона открыт. Нажми «Дрон» или V.');
+}
+function setDrone(value){
+  if(mode!=='play'||!run.shot)return;
+  droneView=value;
+  held.clear();releaseJoystick();activeDrag=null;
+  if(value&&document.pointerLockElement===ui.city)document.exitPointerLock();
+  updateHud();
+}
+function next(){
+  if(!(run.shot?.time>=shotLength)||replay!==null)return;
+  if(index===missions.length-1){
+    panel('result','Полевой журнал','Смена завершена','<p>Все три эпизода пройдены.</p>',[['В главное меню',menu]]);
+    return;
+  }
+  index++;newRun();play();
+}
+function pause(){
+  if(mode!=='play')return;
+  panel('pause','Сектор Орехов','Пауза','<p>Сцена и трансляция приостановлены.</p>',[['Продолжить',play],['В меню',menu]]);
+}
+function interact(){
+  if(mode!=='play'||droneView||run.loading||!stationInReach)return;
+  ({weather:readWeather,terminal,rack,emitter})[stationInReach.id]();
+}
+ui.notes.addEventListener('click',journal);
+ui.pause.addEventListener('click',pause);
+ui.use.addEventListener('click',interact);
+ui.drone.addEventListener('click',()=>setDrone(!droneView));
+ui.replay.addEventListener('click',()=>{replay=impactAt-3.1;updateHud();});
+ui.next.addEventListener('click',next);
+ui.modal.addEventListener('cancel',e=>{e.preventDefault();if(!['menu','result'].includes(mode))play();});
+let seed=43118;
+function random(){
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  return seed/4294967296;
+}
+function triangle(out,a,b,c,color,shade){
+  for(const p of [a,b,c])out.push(...p,...color.map(value=>value*shade));
+}
+function quad(out,a,b,c,d,color,shade=1){
+  triangle(out,a,b,c,color,shade);triangle(out,a,c,d,color,shade);
+}
+function box(out,x,y,z,w,h,d,color,angle=0){
+  const co=Math.cos(angle),si=Math.sin(angle);
+  const corners=[[-1,-1],[1,-1],[1,1],[-1,1]];
+  const ring=level=>corners.map(([a,b])=>[x+a*w/2*co-b*d/2*si,level,z+a*w/2*si+b*d/2*co]);
+  const low=ring(y),high=ring(y+h);
+  for(let i=0;i<4;i++){
+    const j=(i+1)%4;
+    quad(out,low[i],low[j],high[j],high[i],color,[.69,.75,.9,.82][i]);
+  }
+  quad(out,...high,color,1.08);
+}
+function roof(out,x,y,z,w,h,d,color){
+  const a=[x-w/2,y,z-d/2],b=[x+w/2,y,z-d/2];
+  const c=[x+w/2,y,z+d/2],d0=[x-w/2,y,z+d/2];
+  const e=[x-w/2,y+h,z],f=[x+w/2,y+h,z];
+  quad(out,a,b,f,e,color,.89);quad(out,d0,c,f,e,color,1.05);
+  triangle(out,a,d0,e,color,.76);triangle(out,b,c,f,color,.81);
+}
+function unit(v){
+  const l=Math.hypot(...v);return v.map(value=>value/l);
+}
+function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+const canvas=ui.city;
+canvas.tabIndex=-1;
+const colors={
+  clay:[.40,.36,.28], grass:[.34,.38,.26], gravel:[.46,.44,.37],
+  pine:[.27,.33,.23], bark:[.31,.28,.22], board:[.37,.32,.25],
+  rust:[.49,.33,.25], slate:[.40,.45,.43], plaster:[.56,.54,.46],
+  dark:[.20,.24,.21], olive:[.37,.42,.29], beige:[.63,.60,.44],
+  glass:[.23,.29,.28], amber:[.76,.58,.34], signal:[.84,.93,.62]
+};
+const blockers=[];
+function prop(out,x,y,z,w,h,d,color,angle=0){
+  box(out,x,y,z,w,h,d,color,angle);
+  if(!angle) blockers.push({x,z,w,d});
+}
+function line(out,a,b,width,color){
+  const sideways=unit(cross([b[0]-a[0],b[1]-a[1],b[2]-a[2]],[0,1,0]));
+  const offset=(v,s)=>[v[0]+s*sideways[0]*width,v[1],v[2]+s*sideways[2]*width];
+  quad(out,offset(a,-1),offset(b,-1),offset(b,1),offset(a,1),color);
+  quad(out,[a[0],a[1]-width,a[2]],[b[0],b[1]-width,b[2]],[b[0],b[1]+width,b[2]],[a[0],a[1]+width,a[2]],color);
+}
+function pillar(out,x,y,z,r,h,color,segments=8){
+  for(let i=0;i<segments;i++){
+    const a=2*Math.PI*i/segments,b=2*Math.PI*(i+1)/segments;
+    const p=[x+Math.cos(a)*r,y,z+Math.sin(a)*r],q=[x+Math.cos(b)*r,y,z+Math.sin(b)*r];
+    const pp=[p[0],y+h,p[2]],qq=[q[0],y+h,q[2]];
+    quad(out,p,q,qq,pp,color,.72+.24*(1+Math.cos(a-.65))/2);
+    triangle(out,pp,qq,[x,y+h,z],color,1.08);
+  }
+}
+function tree(out,x,z,h,bare=false){
+  pillar(out,x,0,z,h*.031,h*.84,colors.bark,5);
+  for(let i=0;i<4;i++){
+    const theta=i*2.35+random()*.7;
+    const root=[x,h*(.35+i*.09),z];
+    const end=[x+Math.cos(theta)*h*.24,h*(.53+i*.085),z+Math.sin(theta)*h*.24];
+    line(out,root,end,h*.011,colors.bark);
+    if(!bare){
+      const size=h*(.41-i*.042);
+      cloud(out,end[0],end[1]-.08,end[2],size*.60,colors.pine,theta);
+    }
+  }
+  if(!bare)cloud(out,x,h*.81,z,h*.31,[.30,.36,.25],x+z);
+}
+function house(out,x,z,w,d,h,kind){
+  const wall=kind==='brick'?colors.rust:kind==='wood'?colors.board:colors.plaster;
+  box(out,x,.025,z,w+.45,.15,d+.45,colors.gravel);
+  box(out,x,.12,z,w,h,d,wall);
+  roof(out,x,h+.12,z,w+.6,kind==='shed'?.75:1.55,d+.6,kind==='wood'?colors.rust:colors.slate);
+  if(kind!=='shed'){
+    box(out,x+w*.25,h+.6,z-.4,.44,1,.48,colors.rust);
+    box(out,x+w*.25,h+1.6,z-.4,.58,.09,.57,colors.dark);
+  }
+  for(const sign of [-1,1]){
+    for(let i=-1;i<=1;i++){
+      const windowX=x+i*w*.28;
+      const front=z+sign*(d/2+.033);
+      if(i===0&&sign===1){box(out,windowX,.16,front,.68,1.62,.08,colors.board);continue;}
+      box(out,windowX,1.0,front,1.05,.94,.06,colors.beige);
+      box(out,windowX,1.07,front+sign*.032,.91,.80,.04,random()<.16?colors.amber:colors.glass);
+      box(out,windowX,1.07,front+sign*.058,.045,.8,.025,colors.beige);
+      box(out,windowX,1.45,front+sign*.058,.91,.04,.025,colors.beige);
+    }
+  }
+  box(out,x,.04,z+d/2+.5,1.3,.16,1.1,colors.gravel);
+}
+function fence(out,start,end,kind,closed=false){
+  const dx=end[0]-start[0],dz=end[1]-start[1],length=Math.hypot(dx,dz),angle=Math.atan2(dz,dx);
+  const midX=(start[0]+end[0])/2,midZ=(start[1]+end[1])/2;
+  for(let n=0;n<=Math.ceil(length/2);n++){
+    const t=n/Math.ceil(length/2);
+    box(out,start[0]+dx*t,0,start[1]+dz*t,.13,1.54,.13,colors.bark,angle);
+  }
+  for(const y of [.47,1.11])box(out,midX,y,midZ,length,.075,.09,colors.board,angle);
+  if(kind==='wood'){
+    for(let at=.12;at<length;at+=.28){
+      box(out,start[0]+dx*at/length,.11,start[1]+dz*at/length,.232,1.14+random()*.15,.055,at%2<1?colors.board:colors.olive,angle);
+    }
+  }
+  if(closed)blockers.push({x:midX,z:midZ,w:Math.abs(dx)+.17,d:Math.abs(dz)+.17});
+}
+function sack(out,x,y,z,angle,tone){
+  box(out,x,y,z,.72,.23,.36,tone,angle);
+  box(out,x,y+.035,z,.8,.155,.31,tone,angle);
+}
+function buildArea(){
+  const m=[];
+  blockers.length=0;seed=34118;
+  box(m,0,-.8,-75,350,.8,360,colors.grass);
+  box(m,1,.002,1,22,.022,21,colors.clay);
+  for(const x of [-.71,.69])box(m,x,.024,1.15,.42,.012,10.6,[.34,.31,.25],-.036);
+  box(m,-11,.003,-56,4.8,.035,112,colors.gravel,.04);
+  box(m,21,.005,-48,66,.03,4.9,colors.gravel,.026);
+  box(m,19,.007,-82,103,.026,5.25,colors.clay,.02);
+  for(let i=0;i<88;i++){
+    const x=(random()-.5)*24,z=5-random()*40;
+    const tone=random()<.5?colors.gravel:colors.grass;
+    box(m,x,.026,z,.12+random()*.49,.009,.08+random()*.28,tone,random()*2);
+  }
+  for(let i=0;i<390;i++){
+    const x=(random()-.5)*87,z=-9-random()*91;
+    if(Math.abs(x+11)<2.9||Math.abs(z+48)<3.15||Math.abs(z+66)<1.9||
+      missions.some(item=>Math.hypot(x-item.point[0],z-item.point[1])<7))continue;
+    const h=.12+random()*.28,shade=random()*.10;
+    const blade=[.28+shade,.32+shade*.9,.20+shade*.65];
+    triangle(m,[x-.09,.02,z],[x+.07,.02,z],[x-.03,h,z-.04],blade,1);
+    triangle(m,[x,.025,z-.08],[x,.025,z+.07],[x+.12,h*.78,z+.09],blade,.88);
+  }
+  for(let i=0;i<36;i++){
+    const x=i*2.65-24,z=-66+x*.025;
+    box(m,x,.042,z,.18,.10,2.1,colors.board);
+    for(const delta of [-.65,.65])box(m,x,.142,z+delta,2.651,.055,.07,colors.slate,.025);
+  }
+  for(let row=0;row<3;row++){
+    for(let i=0;i<8;i++){
+      const x=-39+i*12+random()*3,z=-35-row*24+random()*5;
+      if(row===0&&i===5)continue;
+      const w=4.2+random()*3,d=4+random()*2.2;
+      house(m,x,z,w,d,2.45+random()*1.1,['brick','wood','washed','shed'][(i+2*row)%4]);
+      const near=z+4.4;
+      fence(m,[x-5.3,near],[x-1.6,near],'wood');
+      fence(m,[x+.75,near],[x+5.25,near],i%3===0?'rail':'wood');
+      tree(m,x+4,z-1,4.3+random()*3,i%4===0);
+    }
+  }
+  for(let i=0;i<62;i++){
+    const z=-19-random()*114,x=(random()-.5)*152;
+    if((Math.abs(x)>19||z<-28)&&Math.abs(x+11)>3)tree(m,x,z,2.4+random()*6,i%3===0);
+  }
+  for(let i=0;i<35;i++){
+    const x=(random()-.5)*68,z=10+random()*32;
+    tree(m,x,z,2.7+random()*5,i%3===0);
+  }
+  for(let i=0;i<10;i++){
+    const x=-8.5,z=-15-10*i;
+    pillar(m,x,0,z,.095,5.3,colors.board,6);
+    box(m,x,4.78,z,1.23,.12,.19,colors.board);
+    for(const d of [-.47,.47]){
+      box(m,x+d,4.89,z,.10,.15,.10,colors.beige);
+      if(i<9){
+        line(m,[x+d,5,z],[x+d,4.78,z-5],.013,colors.dark);
+        line(m,[x+d,4.78,z-5],[x+d,5,z-10],.013,colors.dark);
+      }
+    }
+  }
+  prop(m,-6.9,0,-4.65,4.5,2.55,3.8,colors.board);
+  roof(m,-6.9,2.55,-4.65,4.83,.58,4.3,colors.slate);
+  box(m,-7.2,.1,-2.714,.93,1.82,.072,colors.dark);
+  box(m,-5.7,1.2,-2.729,1.02,.52,.06,colors.glass);
+  for(let n=0;n<10;n++){
+    const y=.18+n*.23;
+    box(m,-6.9,y,-2.744,4.52,.025,.02,[.31,.27,.22]);
+    box(m,-4.641,y,-4.65,.018,.025,3.8,[.30,.26,.21]);
+  }
+  for(let n=-8;n<=8;n++){
+    const x=n*.71;
+    if(Math.abs(x)<.75)continue;
+    for(let row=0;row<3;row++)sack(m,x+(row%2)*.15,row*.20,-8.35-(row*.08),.09,[(colors.beige[0]+colors.olive[0])/2,.47,.33]);
+  }
+  blockers.push({x:-3.3,z:-8.35,w:4.7,d:.6},{x:3.3,z:-8.35,w:4.7,d:.6});
+  fence(m,[-10,-1],[-10,7],'wood',true);
+  fence(m,[9,-7],[9,7],'wood',true);
+  fence(m,[-10,7],[9,7],'rail',true);
+  prop(m,-2.7,.03,-3,1.4,.74,.72,colors.board);
+  box(m,-2.7,.77,-3.18,.54,.33,.22,colors.dark);
+  box(m,-2.7,.82,-3.054,.45,.21,.019,[.53,.67,.40]);
+  box(m,-2.7,.78,-2.83,.43,.045,.21,colors.dark);
+  prop(m,5,.03,1.25,1.73,1.38,.67,colors.board);
+  for(const y of [.45,.94,1.36])box(m,5,y,1.641,1.76,.055,.145,colors.beige);
+  for(const x of [4.23,5.77])box(m,x,0,1.66,.08,1.42,.09,colors.dark);
+  for(const x of [-5.95,-5.05])line(m,[x,.04,1.61],[-5.5,1.1,1.4],.045,colors.dark);
+  line(m,[-5.5,.04,.8],[-5.5,1.1,1.4],.045,colors.dark);
+  pillar(m,-5.5,0,1.4,.055,2.29,colors.slate);
+  box(m,-5.5,1.15,1.49,.4,.28,.28,colors.beige);
+  box(m,-5.5,1.22,1.637,.31,.12,.027,colors.glass);
+  blockers.push({x:-5.5,z:1.4,w:.47,d:.47});
+  blockers.push({x:2.6,z:-5.15,w:2.75,d:1.75},{x:2.6,z:-3.66,w:2.25,d:.82});
+  carriage(m);
+  prop(m,6.65,0,-3.5,1.35,.61,.8,colors.olive);
+  prop(m,7.44,0,-4.43,1.32,.82,.8,colors.board);
+  box(m,7.44,.44,-4.843,1.35,.09,.04,colors.beige);
+  for(const [x,z] of [[-8.8,.35],[6.8,3.5],[7.54,3.7],[-4.5,-5.58]]){
+    pillar(m,x,0,z,.28,.82,colors.rust);
+    for(const y of [.17,.64])pillar(m,x,y,z,.296,.045,colors.slate);
+  }
+  for(let i=0;i<12;i++){
+    const x=-8.7+i*.22;
+    box(m,x,.033,4.1,.16,.035,2.3,colors.board,.013*i);
+  }
+  for(const [x,z] of [[-1.3,-4.55],[-.35,-4.71],[.62,-4.95],[1.16,-5.14]]){
+    box(m,x,.037,z,1.15,.027,.063,colors.dark,-.16);
+  }
+  for(const [i,{point:[x,z]}] of missions.entries())targetArea(m,x,z,i);
+  return m;
+}
+function movement(dt){
+  const yaw=player.yaw,pitch=player.pitch;
+  if(held.has('ArrowLeft'))player.yaw-=dt*1.9;
+  if(held.has('ArrowRight'))player.yaw+=dt*1.9;
+  if(held.has('ArrowUp'))player.pitch+=dt*1.45;
+  if(held.has('ArrowDown'))player.pitch-=dt*1.45;
+  if(player.yaw!==yaw||player.pitch!==pitch)normalizeLook();
+  const a=Number(held.has('KeyW'))-Number(held.has('KeyS'))-joystick.y;
+  const b=Number(held.has('KeyD'))-Number(held.has('KeyA'))+joystick.x;
+  const speed=held.has('ShiftLeft')||held.has('ShiftRight')?4.7:3.0;
+  if(a||b){
+    const step=dt*speed/Math.max(1,Math.hypot(a,b));
+    const nx=player.x+(a*Math.sin(player.yaw)+b*Math.cos(player.yaw))*step;
+    const nz=player.z+(-a*Math.cos(player.yaw)+b*Math.sin(player.yaw))*step;
+    if(!blocked(nx,player.z))player.x=nx;
+    if(!blocked(player.x,nz))player.z=nz;
+    player.stride+=dt*speed*3.2;
+  }
+  player.sway+=(Number(!!(a||b))-player.sway)*Math.min(1,dt*11);
+}
+function blocked(x,z){
+  return x< -9.72||x>8.72||z< -8.97||z>6.73||
+    blockers.some(b=>Math.abs(b.x-x)<b.w/2+.24&&Math.abs(b.z-z)<b.d/2+.24);
+}
+function normalizeLook(){
+  player.yaw=Math.atan2(Math.sin(player.yaw),Math.cos(player.yaw));
+  player.pitch=clamp(player.pitch,-1.16,1.16);
+}
+function look(dx,dy){
+  player.yaw+=dx*.0032;player.pitch-=dy*.0032;normalizeLook();
+}
+window.addEventListener('keydown',event=>{
+  if(mode!=='play')return;
+  const {code}=event;
+  if(code==='KeyV'&&!event.repeat){event.preventDefault();setDrone(!droneView);return;}
+  if(!droneView&&['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(code)){
+    event.preventDefault();held.add(code);
+  }
+  if(event.repeat)return;
+  if(code==='KeyE'){event.preventDefault();interact();}
+  if(code==='KeyJ'){event.preventDefault();journal();}
+  if(code==='Escape'&&!document.pointerLockElement)pause();
+});
+window.addEventListener('keyup',event=>held.delete(event.code));
+window.addEventListener('blur',()=>{held.clear();activeDrag=null;releaseJoystick();});
+function steer(event){
+  const rect=ui.joystick.getBoundingClientRect();
+  const limit=rect.width*.31;
+  const dx=event.clientX-(rect.left+rect.width/2);
+  const dy=event.clientY-(rect.top+rect.height/2);
+  const normal=Math.max(limit,Math.hypot(dx,dy));
+  joystick.x=dx/normal;joystick.y=dy/normal;
+  ui.thumb.style.transform='translate('+joystick.x*limit+'px,'+joystick.y*limit+'px)';
+}
+ui.joystick.addEventListener('pointerdown',event=>{
+  if(mode!=='play'||droneView||joystick.id!==null)return;
+  event.preventDefault();
+  joystick.id=event.pointerId;ui.joystick.setPointerCapture(event.pointerId);steer(event);
+});
+ui.joystick.addEventListener('pointermove',event=>{if(joystick.id===event.pointerId)steer(event);});
+for(const event of ['pointerup','pointercancel','lostpointercapture']){
+  ui.joystick.addEventListener(event,e=>{if(joystick.id===e.pointerId)releaseJoystick();});
+}
+canvas.addEventListener('pointerdown',event=>{
+  if(mode!=='play'||droneView||event.button!==0||activeDrag)return;
+  if(event.pointerType==='mouse'&&document.pointerLockElement!==canvas){
+    try {canvas.requestPointerLock()?.catch(()=>{});} catch {}
+  }
+  activeDrag={id:event.pointerId,x:event.clientX,y:event.clientY};
+  canvas.setPointerCapture(event.pointerId);
+});
+canvas.addEventListener('pointermove',event=>{
+  if(mode!=='play'||droneView||document.pointerLockElement===canvas||activeDrag?.id!==event.pointerId)return;
+  look(event.clientX-activeDrag.x,event.clientY-activeDrag.y);
+  activeDrag.x=event.clientX;activeDrag.y=event.clientY;
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,()=>activeDrag=null);
+document.addEventListener('mousemove',event=>{
+  if(mode==='play'&&!droneView&&document.pointerLockElement===canvas)look(event.movementX,event.movementY);
+});
+const tags=stations.map(station=>{
+  const label=document.createElement('span');
+  label.className='station-tag';label.textContent=station.name;
+  ui.viewport.append(label);
+  return {...station,label};
+});
+let gl,gpu,graphicsError='';
+let camera={x:0,y:1.67,z:4.7,front:[0,0,-1],right:[1,0,0],up:[0,1,0],lens:[1,1]};
+function setupGraphics(){
+  gl=canvas.getContext('webgl',{antialias:true,alpha:true});
+  if(!gl)throw new Error('WebGL недоступен');
+  const vertex=`
+    attribute vec3 position,tint;
+    uniform vec3 eye,right,up,forward;
+    uniform vec2 lens;
+    varying vec3 color,world;
+    varying float depth;
+    void main(){
+      vec3 p=position-eye;
+      depth=dot(p,forward);
+      gl_Position=vec4(dot(p,right)*lens.x,dot(p,up)*lens.y,1.0005*depth-.14,depth);
+      world=position;
+      color=tint;
+    }`;
+  const fragment=`
+    precision mediump float;
+    varying vec3 color,world;
+    varying float depth;
+    uniform vec3 fog;
+    uniform float alpha;
+    float variation(vec2 grid){
+      return fract(sin(dot(mod(grid,vec2(97.0,89.0)),vec2(12.9898,78.233)))*437.13);
+    }
+    void main(){
+      float grain=variation(floor(world.xz*17.0+world.yx*9.0))-.5;
+      float patches=sin(world.x*.61+sin(world.z*.41))*sin(world.z*.38);
+      vec3 shaded=color*(1.0+grain*.14+patches*.07);
+      float haze=1.0-exp(-max(depth,0.0)*.0145);
+      gl_FragColor=vec4(mix(shaded,fog,haze*.94),alpha);
+    }`;
+  function compile(kind,source){
+    const shader=gl.createShader(kind);
+    gl.shaderSource(shader,source);gl.compileShader(shader);
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(shader));
+    return shader;
+  }
+  const program=gl.createProgram();
+  gl.attachShader(program,compile(gl.VERTEX_SHADER,vertex));
+  gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  const attrs=['position','tint'].map(name=>gl.getAttribLocation(program,name));
+  const uniforms=Object.fromEntries(['eye','right','up','forward','lens','fog','alpha'].map(name=>[name,gl.getUniformLocation(program,name)]));
+  const staticMesh=buildArea(),base=gl.createBuffer(),dynamic=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,base);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(staticMesh),gl.STATIC_DRAW);
+  gl.enable(gl.DEPTH_TEST);
+  for(const a of attrs)gl.enableVertexAttribArray(a);
+  gpu={attrs,uniforms,base,dynamic,count:staticMesh.length/6};
+}
+function draw(buffer,count){
+  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+  gl.vertexAttribPointer(gpu.attrs[0],3,gl.FLOAT,false,24,0);
+  gl.vertexAttribPointer(gpu.attrs[1],3,gl.FLOAT,false,24,12);
+  gl.drawArrays(gl.TRIANGLES,0,count);
+}
+function tube(out,a,b,first,last,color,sides=12,caps=true){
+  const axis=unit(b.map((v,i)=>v-a[i]));
+  const base=unit(cross(axis,Math.abs(axis[1])>.85?[1,0,0]:[0,1,0]));
+  const other=cross(axis,base);
+  const ring=(point,r,angle)=>point.map((v,i)=>v+r*(Math.cos(angle)*base[i]+Math.sin(angle)*other[i]));
+  for(let i=0;i<sides;i++){
+    const t=i*Math.PI*2/sides,n=(i+1)*Math.PI*2/sides;
+    const edge=[ring(a,first,t),ring(a,first,n),ring(b,last,n),ring(b,last,t)];
+    quad(out,...edge,color,.69+.34*(1+Math.cos(t+.62))/2);
+    if(caps){
+      triangle(out,a,edge[1],edge[0],color,.75);
+      triangle(out,b,edge[3],edge[2],color,.92);
+    }
+  }
+}
+function cloud(out,x,y,z,r,color,shape=0){
+  const heights=[-.43,-.14,.42],scales=[.65,1,.65];
+  const point=(level,i)=>{
+    const a=shape+i*Math.PI/4;
+    const s=scales[level]*r*(.87+.22*Math.sin(i*12.764+shape+level));
+    return [x+Math.cos(a)*s,y+r*heights[level],z+Math.sin(a)*s];
+  };
+  for(let i=0;i<8;i++){
+    const n=(i+1)%8;
+    triangle(out,[x,y-r*.60,z],point(0,n),point(0,i),color,.74);
+    for(let level=0;level<2;level++)quad(out,point(level,i),point(level,n),point(level+1,n),point(level+1,i),color,.73+level*.155+.08*Math.sin(i));
+    triangle(out,point(2,i),point(2,n),[x,y+r*.69,z],color,1.03);
+  }
+}
+const gunColor=[.37,.43,.32], gunDark=[.23,.29,.23], steel=[.45,.49,.43], tyre=[.17,.18,.16], metal=[.28,.32,.28];
+const gunOrigin=[2.6,1.54,-5.22];
+const direction=unit([.065,.34,-1]);
+function gunPoint(distance,offsetX=0,offsetY=0){
+  return gunOrigin.map((value,i)=>value+direction[i]*distance+(i===0?offsetX:i===1?offsetY:0));
+}
+function shell(out,x,y,z,axis,size=1){
+  const pt=t=>[x+axis[0]*t*size,y+axis[1]*t*size,z+axis[2]*t*size];
+  tube(out,pt(0),pt(.48),.094*size,.094*size,gunColor,12);
+  tube(out,pt(.48),pt(.69),.094*size,.041*size,gunColor,12);
+  tube(out,pt(.69),pt(.76),.041*size,.013*size,steel,10);
+  tube(out,pt(.045),pt(.095),.098*size,.098*size,[.60,.46,.27],12);
+  tube(out,pt(.415),pt(.444),.096*size,.096*size,[.66,.61,.41],12);
+}
+function carriage(out){
+  const x=2.6,z=-5.18;
+  tube(out,[x-1.42,.69,z],[x+1.42,.69,z],.13,.13,gunDark,12);
+  for(const s of [-1,1]){
+    const cx=x+s*1.12,h=.68;
+    const point=(offset)=>[cx+s*offset,h,z];
+    tube(out,point(-.19),point(-.155),.54,.665,tyre,20);
+    tube(out,point(-.155),point(.154),.665,.665,tyre,20);
+    tube(out,point(.154),point(.201),.665,.53,tyre,20);
+    tube(out,point(.199),point(.232),.372,.34,steel,16);
+    tube(out,point(.229),point(.302),.165,.115,gunDark,12);
+    for(let i=0;i<24;i++){
+      const a=i/24*Math.PI*2;
+      const theta=i%2?.052:-.052;
+      const y=h+Math.cos(a)*.652,dz=Math.sin(a)*.652;
+      tube(out,[cx-.17,y,z+dz-theta],[cx+.17,y,z+dz+theta],.039,.039,[.185,.198,.17],4);
+    }
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4,y=h+Math.cos(a)*.223,zz=z+Math.sin(a)*.223;
+      tube(out,[cx+s*.23,y,zz],[cx+s*.268,y,zz],.027,.023,gunDark,6);
+    }
+    box(out,x+s*.47,.45,z+.98,.29,.28,2.77,gunColor,-s*.245);
+    box(out,x+s*.89,.21,z+2.03,.44,.17,.81,gunDark,-s*.21);
+    box(out,x+s*.94,.048,z+2.44,.55,.18,.4,metal,-s*.14);
+    box(out,x+s*.36,.8,z-.11,.28,.59,1.23,gunDark);
+    box(out,x+s*.61,1.02,z-.6,.94,.71,.13,gunColor,s*.16);
+    box(out,x+s*.62,1.73,z-.61,.93,.12,.15,steel,s*.16);
+    for(const dy of [1.13,1.60]){
+      tube(out,[x+s*.79,dy,z-.56],[x+s*.79,dy,z-.484],.031,.031,gunDark,6);
+    }
+  }
+  box(out,x,.62,z,1.02,.58,1.17,gunDark);
+  box(out,x,1.16,z+.13,.67,.40,.96,gunColor);
+  const hub=[x-.69,1.30,z+.53];
+  tube(out,[hub[0]+.18,hub[1],hub[2]],hub,.077,.077,steel,8);
+  for(let i=0;i<10;i++){
+    const a=i*Math.PI/5,n=(i+1)*Math.PI/5;
+    const rim=t=>[hub[0],hub[1]+Math.sin(t)*.22,hub[2]+Math.cos(t)*.22];
+    tube(out,rim(a),rim(n),.028,.028,gunDark,5);
+    if(i%2===0)tube(out,hub,rim(a),.018,.018,steel,5);
+  }
+}
+function upperGun(out,recoil,load){
+  const p=t=>gunPoint(t-recoil);
+  tube(out,p(-.82),p(-.18),.27,.245,gunDark);
+  tube(out,p(-.21),p(.52),.238,.197,gunColor);
+  tube(out,p(.47),p(2.94),.199,.126,gunColor,16);
+  tube(out,p(2.76),p(3.00),.149,.154,steel,12);
+  tube(out,p(2.98),p(3.32),.198,.183,gunDark,16,false);
+  tube(out,p(3.11),p(3.316),.102,.113,[.105,.12,.11],16,false);
+  for(const t of [-.26,.21,1.15,2.6])tube(out,p(t),p(t+.08),t>1?.153:.242,t>1?.147:.235,gunDark,12,false);
+  for(const s of [-1,1]){
+    tube(out,gunPoint(-.28,s*.29,-.19),gunPoint(.87,s*.29,-.19),.08,.08,steel,10);
+    tube(out,gunPoint(-.54-recoil,s*.29,-.19),gunPoint(.27-recoil,s*.29,-.19),.106,.102,gunDark,10);
+  }
+  const cover=p(-.93);
+  box(out,cover[0]+load*.2,cover[1]-.12,cover[2],.41,.28,.17,metal);
+  box(out,cover[0]+.24,cover[1]-.10,cover[2]+.14,.15,.10,.26,steel);
+}
+function targetArea(m,x,z,index){
+  box(m,x,.052,z,12,.028,9,[.46,.42,.34],.16);
+  for(let i=0;i<12;i++){
+    const a=i/12*Math.PI*2;
+    const rx=x+Math.sin(a)*7,rz=z+Math.cos(a)*5.5;
+    box(m,rx,.037,rz,1.4,.17+random()*.2,.75,colors.gravel,a);
+  }
+  for(const s of [-1,1]){
+    box(m,x+s*4,.08,z-2.4,1.7,.64,1.8,index===1?colors.olive:colors.gravel,.11);
+    for(let i=0;i<3;i++)box(m,x+s*4,.21+i*.16,z-1.48,1.63,.036,.035,colors.board,.11);
+  }
+  for(const dx of [-5.7,5.7]){
+    box(m,x+dx,.09,z+2.3,.09,.9,.09,colors.beige);
+    box(m,x+dx,.94,z+2.30,.26,.16,.04,colors.rust);
+  }
+}
+function movingProps(now){
+  const m=[],mist=[];
+  const vane=([-.7,-1.56,0][index])+Math.sin(now*1.6)*.19;
+  box(m,-5.5,2.29,1.4,.74,.07,.07,colors.dark,vane);
+  box(m,-5.5+Math.cos(vane)*.26,2.31,1.4+Math.sin(vane)*.26,.33,.18,.07,colors.rust,vane);
+  for(let i=0;i<3;i++){
+    const x=4.47+i*.53;
+    if(i===2&&(run.carrying||run.loaded||run.shot))continue;
+    shell(m,x,1.49,1.56,[0,0,-1],.72);
+  }
+  const t=run.shot?.time??-1;
+  const recoil=t>=0&&t<.67?.49*Math.sin(Math.min(1,t/.125)*Math.PI/2)*Math.exp(-t*5.2):0;
+  const load=run.loading>0?Math.sin((1-run.loading/1.6)*Math.PI):0;
+  upperGun(m,recoil,load);
+  if(run.carrying&&run.loading>0){
+    const progress=clamp(1-run.loading/1.6,0,1);
+    const p=gunPoint(-2.01+progress*1.13,Math.sin(progress*Math.PI)*.17,-.07);
+    shell(m,...p,direction,.95);
+  }else if(run.carrying&&!droneView){
+    const wheel=player.sway*Math.sin(player.stride)*.025;
+    const p=[camera.x,camera.y,camera.z].map((v,i)=>v+camera.front[i]*.80+camera.right[i]*(.23+wheel)-camera.up[i]*.30);
+    shell(m,...p,unit(camera.front.map((v,i)=>v*.56+camera.right[i]*.73+camera.up[i]*.22)),.65);
+    const hands=camera.right.map((v,i)=>p[i]+v*.08-camera.up[i]*.1);
+    tube(m,hands,hands.map((v,i)=>v-camera.front[i]*.27-camera.up[i]*.14),.078,.109,[.31,.34,.25],6);
+  }
+  if(t>=0&&t<.12){
+    const point=gunPoint(3.46+t*3);
+    cloud(m,...point,.70-t*3,[1,.66,.28],t*15);
+    cloud(m,...gunPoint(3.52),.31,[1,.94,.63],1);
+  }
+  if(t>=0&&t<5){
+    for(let i=0;i<16;i++){
+      const a=i*2.3999,lag=i*.046;
+      const tt=t-lag;
+      if(tt<0||tt>4.5)continue;
+      const p=gunPoint(3.1+tt*.4+Math.sin(i*8)*.41);
+      cloud(mist,p[0]+Math.cos(a)*tt*.24,p[1]+tt*.82+Math.sin(a)*.3,p[2]+Math.sin(a)*tt*.28,.22+tt*.18,[.57,.57,.51],a);
+    }
+  }
+  const playback=replay??t;
+  const elapsed=playback-impactAt;
+  const [x,z]=current().point;
+  if(droneView&&elapsed>-.19&&elapsed<0){
+    const height=elapsed*elapsed*210;
+    tube(m,[x,.25+height,z],[x+.11,1.15+height,z+.27],.055,.019,[.91,.73,.45],6);
+  }
+  if(elapsed>=0&&elapsed<.20){
+    cloud(m,x,.4,z,1.0+elapsed*5.2,[1,.62,.27],elapsed*14);
+    cloud(m,x,.59,z,1.17,[1,.92,.62],2);
+  }
+  if(elapsed>=0){
+    cloud(m,x,.089,z,1.06,[.23,.22,.19],4);
+    for(let i=0;i<23;i++){
+      const a=i*2.3999,age=elapsed-i*.014;
+      if(age<0||age>6.7)continue;
+      const speed=(i%5)*.23+.46;
+      const r=age*speed+.21;
+      const y=.5+Math.sin(Math.min(1.55,age*.48))*(.4+i%6*.55)+age*.35;
+      cloud(mist,x+Math.cos(a)*r+age*.24,y,z+Math.sin(a)*r,.78+age*(.28+i%3*.065),i%3===0?[.47,.40,.31]:[.59,.53,.42],a+age*.35);
+      if(age<1.6){
+        const up=Math.max(.15,(1.8+i%6*.74)*age-2.5*age*age);
+        box(m,x+Math.cos(a)*age*2,up,z+Math.sin(a)*age*2,.09,.12,.085,colors.clay,a+age*7);
+      }
+    }
+  }
+  return {m,mist};
+}
+function updateCamera(){
+  const ratio=canvas.clientWidth/Math.max(1,canvas.clientHeight);
+  if(droneView){
+    const t=replay??run.shot.time;
+    const [x,z]=current().point;
+    const orbit=.2+index*.47+t*.017;
+    const dist=Math.max(15,18/Math.max(.7,ratio));
+    const dx=Math.cos(orbit)*dist,dz=Math.sin(orbit)*dist;
+    const front=unit([-dx,-13.6,-dz]);
+    const right=unit(cross(front,[0,1,0]));
+    const zoom=1/Math.tan(48*Math.PI/360);
+    camera={x:x+dx,y:14.2+Math.sin(t*1.25)*.21,z:z+dz,
+      front,right,up:cross(right,front),lens:[zoom/Math.max(.57,ratio),zoom]};
+    return;
+  }
+  const {yaw,pitch}=player;
+  const zoom=1/Math.tan((ratio<1?72:62)*Math.PI/360);
+  const t=run.shot?.time??-1;
+  const bump=t>=0&&t<.46?Math.sin(t*62)*.069*Math.exp(-t*9):0;
+  const front=[Math.sin(yaw)*Math.cos(pitch+bump),Math.sin(pitch+bump),-Math.cos(yaw)*Math.cos(pitch+bump)];
+  const right=[Math.cos(yaw),0,Math.sin(yaw)];
+  camera={x:player.x,y:1.66+Math.sin(player.stride)*player.sway*.034+bump,z:player.z,
+    front,right,up:cross(right,front),lens:[zoom/Math.max(.60,ratio),zoom]};
+}
+function render(now){
+  if(!gpu||graphicsError||gl.isContextLost())return;
+  const ratio=Math.min(1.45,devicePixelRatio||1);
+  const w=Math.max(1,Math.round(canvas.clientWidth*ratio));
+  const h=Math.max(1,Math.round(canvas.clientHeight*ratio));
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+  gl.viewport(0,0,w,h);
+  gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const u=gpu.uniforms;
+  gl.uniform3f(u.eye,camera.x,camera.y,camera.z);
+  gl.uniform3fv(u.forward,camera.front);gl.uniform3fv(u.right,camera.right);gl.uniform3fv(u.up,camera.up);
+  gl.uniform2fv(u.lens,camera.lens);
+  gl.uniform3fv(u.fog,current().fog);
+  gl.uniform1f(u.alpha,1);
+  draw(gpu.base,gpu.count);
+  const {m,mist}=movingProps(now);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gpu.dynamic);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m),gl.DYNAMIC_DRAW);
+  draw(gpu.dynamic,m.length/6);
+  if(mist.length){
+    const t=(replay??run.shot.time);
+    gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+    gl.uniform1f(u.alpha,.30*Math.min(1,Math.max(0,7-Math.max(0,t-impactAt))));
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mist),gl.DYNAMIC_DRAW);
+    draw(gpu.dynamic,mist.length/6);
+    gl.disable(gl.BLEND);gl.depthMask(true);
+  }
+}
+
+function updateStations(){
+  stationInReach=null;
+  let best=-1;
+  for(const tag of tags){
+    const dx=tag.x-camera.x,dz=tag.z-camera.z;
+    const distance=Math.hypot(dx,dz);
+    const direction=(dx*Math.sin(player.yaw)-dz*Math.cos(player.yaw))/Math.max(.001,distance);
+    if(mode==='play'&&!droneView&&!run.loading&&distance<tag.reach&&(direction>.52||distance<.75)&&direction>best){
+      best=direction;stationInReach=tag;
+    }
+    const p=[dx,tag.height-camera.y,dz];
+    const d=dot(p,camera.front);
+    const horizontal=dot(p,camera.right)*camera.lens[0]/d;
+    const vertical=dot(p,camera.up)*camera.lens[1]/d;
+    const visible=mode==='play'&&!droneView&&d>.24&&Math.abs(horizontal)<.9&&Math.abs(vertical)<.79;
+    tag.label.hidden=!visible;
+    if(visible){tag.label.style.left=(50+horizontal*50)+'%';tag.label.style.top=(50-vertical*50)+'%';}
+  }
+  for(const tag of tags)tag.label.classList.toggle('active',tag===stationInReach);
+  ui.use.hidden=!stationInReach;
+  if(stationInReach){
+    const message=(touch?'':'[E] ')+stationInReach.name;
+    if(ui.use.textContent!==message)ui.use.textContent=message;
+  }
+}
+let previous=performance.now();
+function frame(now){
+  const dt=clamp((now-previous)/1000,0,.06);
+  previous=now;
+  if(mode==='play'){
+    if(!droneView&&!run.loading)movement(dt);
+    if(run.loading>0){
+      const previousLoad=run.loading;
+      run.loading=Math.max(0,run.loading-dt);
+      if(previousLoad>.32&&run.loading<=.32)audioEffect('metal');
+      if(!run.loading){run.carrying=false;run.loaded=true;setMessage('Снаряд заряжен.');}
+    }
+    if(run.shot){
+      const previousShot=run.shot.time;
+      run.shot.time=Math.min(59,run.shot.time+dt);
+      if(previousShot<impactAt&&run.shot.time>=impactAt&&droneView)audioEffect('blast');
+    }
+    if(replay!==null){
+      const previousReplay=replay;
+      replay+=dt;
+      if(previousReplay<impactAt&&replay>=impactAt&&droneView)audioEffect('blast');
+      if(replay>=shotLength)replay=null;
+    }
+  }
+  if(droneView){
+    const time=replay??run.shot.time;
+    const clock='00:'+String(Math.floor(time)).padStart(2,'0');
+    if(ui.feedClock.textContent!==clock)ui.feedClock.textContent=clock;
+    const status=replay!==null?'● ПОВТОР':run.shot.time>=shotLength?'● НАБЛЮДЕНИЕ':'● ЭФИР';
+    if(ui.feedMode.textContent!==status)ui.feedMode.textContent=status;
+  }
+  updateHud();
+  if(!ui.toast.hidden&&now>=toastUntil)ui.toast.hidden=true;
+  updateCamera();
+  updateStations();
+  render(now/1000);
+  requestAnimationFrame(frame);
+}
+canvas.addEventListener('webglcontextlost',event=>{
+  event.preventDefault();graphicsError='WebGL недоступен';setMessage('3D временно недоступно. Браузер восстанавливает WebGL.');
+});
+canvas.addEventListener('webglcontextrestored',()=>{
+  try{setupGraphics();graphicsError='';}catch{graphicsError='WebGL недоступен';}
+});
+try{setupGraphics();}catch(err){graphicsError='WebGL недоступен';buildArea();}
+newRun();updateHud();menu();
+if(graphicsError){
+  ui.body.insertAdjacentHTML('beforeend','<p class="message">Для 3D нужен браузер с включённым WebGL.</p>');
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
